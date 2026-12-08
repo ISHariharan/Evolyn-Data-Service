@@ -2,6 +2,7 @@ package com.evolyn.evolyn_data_service.Transactions;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -19,5 +20,11 @@ public record TransactionRequest(
         UUID categoryId,
         String merchant,
         String notes,
-        String paymentMethod) {
+        String paymentMethod,
+        BigDecimal myShare,       // split EXPENSE only: your part of the bill
+        Integer splitPeople,      // split EXPENSE only: how many shared it, you included
+        List<String> splitNames,  // split EXPENSE only, optional: who owes you
+        UUID debtId) {            // PAYBACK only: whose share this pays back
+
+    public boolean isSplit() { return myShare != null; }
 }

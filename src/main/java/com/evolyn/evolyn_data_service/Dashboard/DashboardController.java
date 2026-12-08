@@ -62,10 +62,12 @@ public class DashboardController {
             @RequestParam("userId") UUID userId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate today) {
 
-        // net[account] = income - expenses - transfers out + transfers in
+        // net[account] = income + paybacks - expenses - transfers out + transfers in.
+        // A split expense counts in full here: the whole bill left the account.
         Map<UUID, BigDecimal> net = new HashMap<>();
         for (var f : balances.flowsByAccount(userId)) {
-            BigDecimal signed = "INCOME".equals(f.getType()) ? f.getTotal() : f.getTotal().negate();
+            boolean in = "INCOME".equals(f.getType()) || "PAYBACK".equals(f.getType());
+            BigDecimal signed = in ? f.getTotal() : f.getTotal().negate();
             net.merge(f.getAccountId(), signed, BigDecimal::add);
         }
         for (var in : balances.transfersIn(userId)) {
@@ -150,7 +152,8 @@ public class DashboardController {
         for (var row : queries.totalsByMonth(userId, from, to)) {
             var totals = byMonth.computeIfAbsent(YearMonth.of(row.getYear(), row.getMonth()),
                     m -> new BigDecimal[] { BigDecimal.ZERO, BigDecimal.ZERO });
-            if ("TRANSFER".equals(row.getType())) continue; // moving money isn't income or spending
+            // Transfers and paybacks move money but aren't income or spending (the query leaves them out too)
+            if (!"INCOME".equals(row.getType()) && !"EXPENSE".equals(row.getType())) continue;
             totals["INCOME".equals(row.getType()) ? 0 : 1] = row.getTotal();
         }
 

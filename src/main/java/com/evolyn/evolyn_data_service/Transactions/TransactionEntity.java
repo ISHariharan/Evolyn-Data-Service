@@ -52,13 +52,28 @@ public class TransactionEntity {
     @JoinColumn(name = "to_account_id")
     private AccountEntity toAccount;
 
-    // "EXPENSE", "INCOME" or "TRANSFER"
+    // "EXPENSE", "INCOME", "TRANSFER" or "PAYBACK" (a friend paying back their share of a
+    // split bill: money into the account that isn't income)
     @Column(name = "type", nullable = false, length = 10)
     private String type;
 
     // NUMERIC(12,2): exact money arithmetic, never float/double
     @Column(name = "amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal amount;
+
+    // Split EXPENSE only: your part of the bill. amount is what left the account (balances
+    // use it); spending reports count my_share. Null = not split.
+    @Column(name = "my_share", precision = 12, scale = 2)
+    private BigDecimal myShare;
+
+    // Split EXPENSE only: how many people shared it, you included
+    @Column(name = "split_people")
+    private Integer splitPeople;
+
+    // PAYBACK only: whose share of which bill this pays back
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "debt_id")
+    private SplitDebtEntity debt;
 
     @Column(name = "transaction_date", nullable = false)
     private LocalDate transactionDate;
@@ -115,6 +130,15 @@ public class TransactionEntity {
 
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
+
+    public BigDecimal getMyShare() { return myShare; }
+    public void setMyShare(BigDecimal myShare) { this.myShare = myShare; }
+
+    public Integer getSplitPeople() { return splitPeople; }
+    public void setSplitPeople(Integer splitPeople) { this.splitPeople = splitPeople; }
+
+    public SplitDebtEntity getDebt() { return debt; }
+    public void setDebt(SplitDebtEntity debt) { this.debt = debt; }
 
     public LocalDate getTransactionDate() { return transactionDate; }
     public void setTransactionDate(LocalDate transactionDate) { this.transactionDate = transactionDate; }
